@@ -22,6 +22,7 @@ async fn runtime_errors_logging_and_snapshots_follow_contract() {
           if(query==='invalid') return {items:[{id:'x',title:'x'}],bad:()=>{}};
           if(query==='private') return {items:[{id:'x',title:JSON.stringify(Object.getOwnPropertyNames(globalThis).filter(k=>k.startsWith('__hpp')))}]};
           if(query==='atob') {const text=Array.from({length:70000},(_,i)=>String.fromCharCode(i&255)).join('');const decoded=atob(btoa(text));return {items:[{id:'x',title:JSON.stringify([decoded.length,decoded===text])}]};}
+          if(query==='hex') {const codes=['+f','+0+1','0a','0g'].map(t=>{try{return Array.from(hg.codec.hexDecode(t)).join();}catch(e){return e.code;}});return {items:[{id:'x',title:JSON.stringify(codes)}]};}
           if(query==='sparse') {try{await hg.storage.set('sparse',Array(2));}catch(e){return {items:[{id:'x',title:e.code}]};}}
           return {items:[]};
         }}
@@ -109,6 +110,19 @@ async fn runtime_errors_logging_and_snapshots_follow_contract() {
         .await
         .unwrap();
     assert_eq!(value["items"][0]["title"], "[70000,true]");
+    let value = manager
+        .call(
+            "fixture.contract",
+            "search.search",
+            json!({"query":"hex"}),
+            "hex".into(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        value["items"][0]["title"],
+        r#"["INVALID_ARGUMENT","INVALID_ARGUMENT","10","INVALID_ARGUMENT"]"#
+    );
     let logs = manager.logs("fixture.contract").await.unwrap();
     assert!(logs.iter().any(|line| line["text"]
         .as_str()
