@@ -241,12 +241,9 @@ impl Native {
                                 .map_err(|_| PluginError::invalid("port 无效"))?;
                         }
                         "port" => {
-                            u.set_port(if val.is_empty() {
-                                None
-                            } else {
-                                Some(val.parse().map_err(|_| PluginError::invalid("port 无效"))?)
-                            })
-                            .map_err(|_| PluginError::invalid("port 无效"))?;
+                            // WHATWG keeps the leading digits and leaves the URL unchanged
+                            // when the value is not a valid port; the setter never throws.
+                            let _ = url::quirks::set_port(&mut u, &val);
                         }
                         "username" => {
                             u.set_username(&val)
