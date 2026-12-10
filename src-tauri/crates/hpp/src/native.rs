@@ -237,8 +237,15 @@ impl Native {
                                 .map_err(|_| PluginError::invalid("host 无效"))?;
                             u.set_host(other.host_str())
                                 .map_err(|_| PluginError::invalid("host 无效"))?;
-                            u.set_port(other.port())
-                                .map_err(|_| PluginError::invalid("port 无效"))?;
+                            // WHATWG keeps the current port when the new host has none; a
+                            // non-special scheme keeps an explicit default port visible.
+                            if let Some(port) = url::Url::parse(&format!("hghub://{val}"))
+                                .ok()
+                                .and_then(|x| x.port())
+                            {
+                                u.set_port(Some(port))
+                                    .map_err(|_| PluginError::invalid("port 无效"))?;
+                            }
                         }
                         "port" => {
                             u.set_port(if val.is_empty() {
